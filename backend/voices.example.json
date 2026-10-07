@@ -1,0 +1,6 @@
+{
+  "voices": [
+    {"id":"REPLACE_US_VOICE_ID","name":"Maya · US English","accent":"US English","verified":false,"verified_at":null},
+    {"id":"REPLACE_UK_VOICE_ID","name":"Leo · UK English","accent":"UK English","verified":false,"verified_at":null}
+  ]
+}

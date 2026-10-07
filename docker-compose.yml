@@ -1,0 +1,51 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: scripts/Dockerfile.backend
+    env_file: ${CICADA_ENV_FILE:-.env}
+    environment:
+      DATABASE_PATH: /app/data/cicada.sqlite3
+      STORAGE_PATH: /app/data/files
+      VOICE_CONFIG_PATH: /app/voices.json
+    volumes:
+      - cicada-data:/app/data
+      - ${VOICE_CONFIG_HOST_PATH:-./voices.example.json}:/app/voices.json:ro
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  worker:
+    build:
+      context: .
+      dockerfile: scripts/Dockerfile.backend
+    command: ["python", "-m", "app.worker"]
+    env_file: ${CICADA_ENV_FILE:-.env}
+    environment:
+      DATABASE_PATH: /app/data/cicada.sqlite3
+      STORAGE_PATH: /app/data/files
+      VOICE_CONFIG_PATH: /app/voices.json
+    volumes:
+      - cicada-data:/app/data
+      - ${VOICE_CONFIG_HOST_PATH:-./voices.example.json}:/app/voices.json:ro
+    depends_on:
+      api:
+        condition: service_healthy
+  web:
+    build:
+      context: .
+      dockerfile: scripts/Dockerfile.frontend
+      args:
+        API_INTERNAL_URL: http://api:8000
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+volumes:
+  cicada-data:
