@@ -17,7 +17,7 @@ import github_upload as upload
 
 class ReleaseTests(unittest.TestCase):
     def fixture(self, root):
-        for relative in ('README.md', '.env.example', 'frontend/app/page.tsx',
+        for relative in ('README.md', 'README.zh-CN.md', '.env.example', 'frontend/app/page.tsx',
                          'frontend/package-lock.json', 'backend/app/main.py',
                          'examples/course.pdf', 'data/user.pdf', 'data/study.sqlite3',
                          '.env', 'backend/.env.production', 'frontend/.env.local',
@@ -34,10 +34,11 @@ class ReleaseTests(unittest.TestCase):
                 names = package.namelist()
                 self.assertIsNone(package.testzip())
                 self.assertIn('cicada-app/.env.example', names)
+                self.assertIn('cicada-app/README.zh-CN.md', names)
                 self.assertIn('cicada-app/frontend/package-lock.json', names)
                 self.assertIn('cicada-app/examples/course.pdf', names)
                 manifest = json.loads(package.read('cicada-app/RELEASE-MANIFEST.json'))
-                self.assertEqual(len(manifest['files']), 6)
+                self.assertEqual(len(manifest['files']), 7)
                 for name in names:
                     self.assertNotIn('/data/', name)
                     self.assertNotIn('/node_modules/', name)

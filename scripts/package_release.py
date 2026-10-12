@@ -9,7 +9,7 @@ import shutil
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-TOP_FILES = {'.gitignore', '.dockerignore', '.env.example', 'README.md',
+TOP_FILES = {'.gitignore', '.dockerignore', '.env.example', 'README.md', 'README.zh-CN.md',
              'docker-compose.yml', 'voices.example.json', '上传到GitHub.command'}
 SOURCE_DIRS = {'backend', 'frontend', 'scripts', 'docs', 'examples', 'supabase', '.github'}
 EXCLUDED_DIRS = {'.git', '.venv', 'venv', 'node_modules', '.next', 'out', 'coverage',
