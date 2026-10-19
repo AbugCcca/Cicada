@@ -21,6 +21,8 @@ class AssessmentDouble:
             return {'completion': 'Reviewed the current experiment.', 'clear_points': [],
                     'knowledge_issues': [deepcopy(self.issue)] if self.issue else [],
                     'language_issues': [], 'next_steps': []}
+        if operation in ('meeting_claim_check','meeting_issue_check'):
+            return {'reason':'Test evidence check','has_error':True}
         if operation == 'meeting_assessment':
             return {'knowledge_issues': []}
         if operation == 'meeting_reply':
@@ -106,8 +108,9 @@ def test_report_preserves_retry_and_keeps_old_demo_verdict_out_of_prompt(context
     assert 'feedback' not in prompt_meeting and 'corrections' not in prompt_meeting
     assert len(store.list(user_id, 'report', meeting_id=meeting['id'])) == 2
     assert store.get(user_id, 'report', prior['id']) == prior
+    calls_before=len(ai.calls)
     assert create_feedback(store, cfg, ai, user_id, meeting)['id'] == report['id']
-    assert len(ai.calls) == 1
+    assert len(ai.calls) == calls_before
 
 
 def test_report_accepts_exact_student_subphrase(context):
@@ -129,7 +132,7 @@ def test_each_turn_retrieves_bounded_late_passage_from_current_course(context):
         'page': 1, 'section': 'Angular momentum', 'text': 'Angular momentum and torque. NOT CURRENT COURSE.'})
     ai = AssessmentDouble()
     advance(store, cfg, ai, user_id, meeting, TurnCreate(text='I measured angular momentum and external torque.'))
-    assert [operation for operation, _ in ai.calls] == ['meeting_assessment', 'meeting_reply']
+    assert [operation for operation, _ in ai.calls] == ['meeting_claim_check', 'meeting_assessment', 'meeting_reply']
     for _, prompt in ai.calls:
         assert len(prompt['sources']) <= cfg.retrieval_max_sources
         assert sum(len(source['text']) for source in prompt['sources']) <= cfg.retrieval_source_characters

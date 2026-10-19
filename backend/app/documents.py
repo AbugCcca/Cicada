@@ -89,6 +89,7 @@ def run_one_job(store,cfg,ai):
         except HTTPException as e:
             if e.status_code==404:store.complete_job(job);return True
             raise
+        cfg=ai.config_for(user_id)
         if job['attempts']>cfg.max_document_attempts:
             doc.update(status='failed',error='任务多次中断，已达到自动重试限制。请检查配置后手动重试。');store.update_existing(user_id,'document',doc);store.fail_job(job,doc['error']);return True
         # Redelivery is idempotent; acknowledged after a successfully persisted ready state.

@@ -118,13 +118,13 @@ OPENAI_MODEL=your_model_id
 | 你想做什么 | 需要什么 |
 | --- | --- |
 | 不用密钥，体验示例课程 | `CICADA_AI_MODE=demo` |
-| 为自己的课程生成笔记、语料并练习讨论 | `OPENAI_API_KEY` + `OPENAI_MODEL`，并设置 `CICADA_AI_MODE=real` |
+| 为自己的课程生成笔记、语料并练习讨论 | 本地千问 3 / Ollama，或在服务入口填写 API；见[模型配置](docs/MODELS_WHITEBOARD.md) |
 | 录音并转成文字 | 使用 OpenAI 密钥，另填 `OPENAI_STT_MODEL` |
 | 听到角色声音 | ElevenLabs 配置，以及 `voices.json` 中经过人工试听确认的声线 |
 | 识别扫描页 | 安装可选 Docling 依赖，设置 `DOCUMENT_PARSER=docling` |
 | 使用云端账户和存储 | 配置可选 Supabase，设置 `CICADA_STORAGE_BACKEND=supabase` |
 
-课程记录和文件默认保存在本机的 `data/cicada.sqlite3` 与 `data/files/`。**本地存储不等于离线 AI：** 真实模式会把相关课程文本和练习内容发送给配置的模型服务；可选语音服务会接收完成任务所需的音频或文本。
+课程记录和文件默认保存在本机的 `data/cicada.sqlite3` 与 `data/files/`。**本地存储与模型位置分别选择：** 本地 Ollama 在后端电脑推理；云端 API 会收到相关课程文本和练习内容；可选语音服务会接收完成任务所需的音频或文本。
 
 完整变量见 [`.env.example`](.env.example)，语音、OCR、云端存储和数据处理说明见[配置指南](docs/SETUP.zh-CN.md)。
 
@@ -169,3 +169,7 @@ Cicada 仍是一个面向本地运行的早期项目。阅读、语料、讨论�
 | [伙伴素材说明](docs/COMPANION_ASSETS.md) | 角色素材、生成记录与动画边界 |
 
 发现问题，或有想练习的学习场景，欢迎[提交 Issue](https://github.com/AbugCcca/Cicada/issues)。报告问题时请附复现步骤，并说明使用的是演示还是真实模式；不要附密钥或私有课程材料。
+
+## 本地千问、API 与白板
+
+服务页新增「本地千问 3」与「我有 API」入口。粘贴地址、模型和密钥后，服务端加密保存，表单收起并清空密钥输入；文档 Worker 也会读取这份连接。会议和轻量复述新增白板，可输入文字、画图形/箭头/手绘、保存恢复及导出 PNG，发送后角色结合板书回应。文字模型读取文字与图形结构，手绘图片理解需另外配置支持图片的模型。详见[操作步骤与验证边界](docs/MODELS_WHITEBOARD.md)。

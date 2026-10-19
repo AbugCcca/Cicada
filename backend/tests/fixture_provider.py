@@ -35,6 +35,7 @@ class FixtureProvider:
         elif operation=='phrases_generate':
             en=f'I have reviewed {topic}, and I will check the assumptions in our experiment.'
             data={'phrases':[{'en':en,'zh':'汇报已完成的概念复习，并说明下一步检查实验假设。','simple':f'I studied {topic}. I will check our experiment.','natural':en,'slots':['[concept]','[assumptions]'],'source_ids':refs}]}
+        elif operation in ('meeting_claim_check','meeting_issue_check'):data={'reason':'Contradicted by source' if bad else 'No contradicted claim','has_error':bad}
         elif operation=='meeting_assessment':data={'knowledge_issues':[issue()] if bad else []}
         elif operation in ('meeting_retry','correction_retry'):data={'success':not bad,'explanation':'本次重答解决了当前纠正点；单次回答不代表完全掌握。'}
         elif operation=='meeting_feedback':

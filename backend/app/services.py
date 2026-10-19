@@ -20,7 +20,7 @@ from .storage import uid,now
 
 SERVICES=('text','stt','tts','ocr')
 SETUP={
-    'text':['设置 OPENAI_API_KEY 与 OPENAI_MODEL。','设置 CICADA_AI_MODE=real，可保持 CICADA_STORAGE_BACKEND=local。','重启 API 与 Worker 后，主动执行连接测试。'],
+    'text':['在模型入口选择本地千问或已购买的 API，填写服务地址和模型名。','API Key 只在服务端加密保存，保存后隐藏。','保存即可生效，再主动执行连接测试。'],
     'stt':['设置 OPENAI_API_KEY 与 OPENAI_STT_MODEL。','主动测试接口后，再在会议中检查真实录音及转写确认流程。'],
     'tts':['设置 ELEVENLABS_API_KEY 与 ELEVENLABS_MODEL_ID。','在 voices.json 配置实际 voice ID；试听后记录正确口音、verified=true 与 verified_at。','主动测试一个已验证声音，再检查会议播放与重播。'],
     'ocr':['安装 backend/requirements-docling.txt（初次运行可能下载解析模型）。','设置 DOCUMENT_PARSER=docling 并重启 API 与 Worker。','主动测试一个自建扫描页；通用图表与公式视觉理解尚未实现。'],
@@ -36,7 +36,7 @@ def _credential_hash(value):return hashlib.sha256(value.encode()).hexdigest()
 
 
 def fingerprint(cfg,service):
-    if service=='text':fields=[cfg.openai_base_url,cfg.openai_model,_credential_hash(cfg.openai_api_key),cfg.ai_mode]
+    if service=='text':fields=[cfg.ai_provider,cfg.ollama_base_url if cfg.ai_provider=='ollama' else cfg.openai_base_url,cfg.ollama_model if cfg.ai_provider=='ollama' else cfg.openai_model,_credential_hash(cfg.openai_api_key),cfg.ai_mode,cfg.ai_supports_vision,cfg.ai_json_mode]
     elif service=='stt':fields=[cfg.openai_base_url,cfg.openai_stt_model,_credential_hash(cfg.openai_api_key)]
     elif service=='tts':fields=[cfg.elevenlabs_model_id,_credential_hash(cfg.elevenlabs_api_key),voices(cfg)]
     else:fields=[cfg.document_parser,_installed()]
@@ -121,7 +121,8 @@ def test_service(cfg,store,ai,user_id,service):
             if service=='text':
                 result=ai.structured(user_id,None,'service_text_test',{'task':'Return exactly the string Cicada service test in message.'},obj({'message':STRING}),[])
                 if result['message']!='Cicada service test':raise HTTPException(502,'文本接口未按严格结构生成预期测试内容。')
-                message='已实际调用 Responses API，生成并验证严格结构化输出；这不验证任意课程答案的事实正确性。';scope='Responses API 严格结构化生成'
+                name={'responses':'Responses API','chat_completions':'兼容 Chat Completions API','ollama':'本地 Ollama / 千问'}[cfg.ai_provider]
+                message=f'已实际调用 {name} 并验证结构化输出；不代表任意课程答案都正确。';scope=name+' 结构化生成'
             elif service=='stt':message,scope=_probe_stt(cfg)
             elif service=='tts':message,scope=_probe_tts(cfg)
             else:message,scope=_probe_ocr()

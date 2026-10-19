@@ -66,6 +66,8 @@ class TurnCreate(Input):
     action: Literal['respond','repeat','rephrase'] = 'respond'
     hint_used: bool = False
     transcript_id: str | None = None
+    whiteboard_revision: int | None = Field(default=None,ge=1)
+    whiteboard_use_image: bool = False
 
 class RetryIssue(Input):
     issue_id: str
@@ -87,3 +89,31 @@ class ProfilePatch(Input):
     level: Literal['A2','B1','B2','C1','C2'] | None = None
     companion_id: Literal['leaf','gecko','star'] | None = None
     reduce_motion: bool | None = None
+
+class ModelConnection(Input):
+    provider: Literal['ollama','chat_completions','responses']
+    base_url: str = Field(min_length=8,max_length=500)
+    model: str = Field(min_length=1,max_length=150)
+    api_key: str | None = Field(default=None,max_length=4000)
+    supports_vision: bool = False
+    json_mode: Literal['json_schema','json_object'] = 'json_schema'
+
+class BoardPoint(Input):
+    x: float = Field(ge=0,le=1000,allow_inf_nan=False)
+    y: float = Field(ge=0,le=650,allow_inf_nan=False)
+
+class BoardNode(Input):
+    id: str = Field(min_length=1,max_length=80,pattern=r'^[A-Za-z0-9_-]+$')
+    type: Literal['text','rect','ellipse','arrow','pen']
+    x: float = Field(ge=0,le=1000,allow_inf_nan=False)
+    y: float = Field(ge=0,le=650,allow_inf_nan=False)
+    width: float = Field(default=160,ge=-1000,le=1000,allow_inf_nan=False)
+    height: float = Field(default=60,ge=-650,le=650,allow_inf_nan=False)
+    text: str = Field(default='',max_length=1000)
+    color: str = Field(default='#32644c',pattern=r'^#[0-9a-fA-F]{6}$')
+    points: list[BoardPoint] = Field(default_factory=list,max_length=600)
+
+class WhiteboardSave(Input):
+    revision: int = Field(default=0,ge=0)
+    nodes: list[BoardNode] = Field(default_factory=list,max_length=80)
+    snapshot_png: str | None = Field(default=None,max_length=1000000)

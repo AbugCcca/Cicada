@@ -10,7 +10,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 TOP_FILES = {'.gitignore', '.dockerignore', '.env.example', 'README.md', 'README.zh-CN.md',
-             'docker-compose.yml', 'voices.example.json', '上传到GitHub.command'}
+             'docker-compose.yml', 'voices.example.json', '上传到GitHub.command', '启动本地千问.command'}
 SOURCE_DIRS = {'backend', 'frontend', 'scripts', 'docs', 'examples', 'supabase', '.github'}
 EXCLUDED_DIRS = {'.git', '.venv', 'venv', 'node_modules', '.next', 'out', 'coverage',
                  '__pycache__', '.pytest_cache', '.mypy_cache', '.ruff_cache', 'data',
@@ -77,7 +77,7 @@ def copy_source(destination, root=ROOT):
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
         entries.append({'path':relative.as_posix(), 'sha256':hashlib.sha256(target.read_bytes()).hexdigest()})
-    (destination / 'RELEASE-MANIFEST.json').write_text(json.dumps({'version':'0.1.0-companions',
+    (destination / 'RELEASE-MANIFEST.json').write_text(json.dumps({'version':'0.2.0-local-ai-whiteboard',
         'files':entries, 'excludes':'Credentials, study records/files, dependencies, builds, logs and Git history.'}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     return files
 

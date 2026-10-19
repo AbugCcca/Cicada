@@ -16,7 +16,7 @@ def test_synthetic_audio_is_private_durable_and_reused(tmp_path, monkeypatch):
     voice_file = tmp_path / "voices.json"
     voice_file.write_text(json.dumps([{"id": "test-voice", "name": "Test voice", "accent": "American",
                                        "verified": True, "verified_at": "2026-10-03"}]))
-    cfg = Settings(database_path=str(tmp_path / "app.sqlite3"), storage_path=str(tmp_path / "files"),
+    cfg = Settings(_env_file=None, database_path=str(tmp_path / "app.sqlite3"), storage_path=str(tmp_path / "files"),
                    voice_config_path=str(voice_file), elevenlabs_api_key="fake-test-key", elevenlabs_model_id="test-model")
     store = SQLiteStore(cfg)
     alice, bob = uid(), uid()
@@ -54,7 +54,7 @@ def test_synthetic_audio_is_private_durable_and_reused(tmp_path, monkeypatch):
 
 
 def test_remote_cache_paths_are_owner_scoped_and_expire(tmp_path):
-    cfg = Settings(cicada_mode="real", storage_path=str(tmp_path), tts_cache_ttl_seconds=10)
+    cfg = Settings(_env_file=None, cicada_mode="real", storage_path=str(tmp_path), tts_cache_ttl_seconds=10)
 
     class FakePrivateStorage:
         def __init__(self):

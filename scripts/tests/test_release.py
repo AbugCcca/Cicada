@@ -68,9 +68,40 @@ class ReleaseTests(unittest.TestCase):
                 upload.main()
             copies=list((root/'.github-upload').glob('source-*'));self.assertEqual(len(copies),1)
             commit=subprocess.check_output(['git','log','-1','--format=%s'],cwd=copies[0],text=True)
-            self.assertIn('Cicada v0.1.0',commit)
+            self.assertIn('local Qwen3',commit)
             remotes=subprocess.check_output(['git','remote'],cwd=copies[0],text=True);self.assertEqual(remotes,'')
             self.assertFalse((root/'.git').exists())
+
+
+    def test_update_preserves_history_and_remote_only_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / 'source'; source.mkdir()
+            checkout = root / 'checkout'; checkout.mkdir()
+            (source / 'README.md').write_text('latest version')
+            (checkout / 'README.md').write_text('previous version')
+            (checkout / 'custom-note.md').write_text('remote user note')
+            upload.initialize(checkout, 'Test', 'test@example.invalid')
+            previous = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=checkout, text=True).strip()
+            upload.overlay(source, checkout)
+            self.assertTrue(upload.commit(checkout, 'Test', 'test@example.invalid'))
+            parent = subprocess.check_output(['git', 'rev-parse', 'HEAD^'], cwd=checkout, text=True).strip()
+            self.assertEqual(parent, previous)
+            self.assertEqual((checkout / 'custom-note.md').read_text(), 'remote user note')
+            self.assertEqual((checkout / 'README.md').read_text(), 'latest version')
+            self.assertFalse(upload.commit(checkout, 'Test', 'test@example.invalid'))
+
+    def test_update_rejects_remote_symlink_before_any_copy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / 'source'; source.mkdir()
+            checkout = root / 'checkout'; checkout.mkdir()
+            outside = root / 'outside'; outside.write_text('private')
+            (source / 'README.md').write_text('latest')
+            (checkout / 'README.md').symlink_to(outside)
+            with self.assertRaises(ValueError):
+                upload.overlay(source, checkout)
+            self.assertEqual(outside.read_text(), 'private')
 
 
 if __name__=='__main__':unittest.main()

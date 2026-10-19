@@ -11,7 +11,7 @@ from fastapi.responses import Response,JSONResponse
 from fastapi.exceptions import RequestValidationError
 from .config import settings,Settings
 from .storage import create_store,uid,now
-from .models import CourseCreate,CoursePatch,LessonCreate,Ask,PhraseGenerate,PhrasePatch,MeetingCreate,TurnCreate,RetryIssue,TranscriptPatch,Synthesize,ProfilePatch
+from .models import CourseCreate,CoursePatch,LessonCreate,Ask,PhraseGenerate,PhrasePatch,MeetingCreate,TurnCreate,RetryIssue,TranscriptPatch,Synthesize,ProfilePatch,ModelConnection,WhiteboardSave
 from .ai import AI,ANSWER_SCHEMA,PHRASE_SCHEMA,validate_citations
 from .demo import seed_demo,demo_phrases
 from .documents import retrieve
@@ -19,7 +19,8 @@ from .meetings import initial_meeting,advance,create_feedback,retry_issue
 from .speech import voices,transcribe,synthesize
 from .audio_cache import invalidate_user
 from .expression_profiles import PROFILES
-from .services import all_statuses,test_service
+from .services import all_statuses,test_service,status as service_status
+from . import model_connections,whiteboards
 
 
 def create_app(cfg=None,store=None):
@@ -49,9 +50,19 @@ def create_app(cfg=None,store=None):
         return {'companion_id':None,'reduce_motion':False,**p,'stats':{'courses':len(store.list(user_id,'course')),'phrases':len(store.list(user_id,'phrase')),'meetings':len(store.list(user_id,'meeting'))},'logs':store.list(user_id,'log')[-50:]}
 
     @app.get('/api/health')
-    def health():
-        available=voices(cfg)
-        return {'mode':cfg.mode,'ai_mode':cfg.ai_mode,'storage_backend':cfg.storage_backend,'auth_mode':'supabase' if cfg.storage_backend=='supabase' else 'local','ai_configured':cfg.ai_configured,'stt_configured':bool(cfg.openai_api_key and cfg.openai_stt_model),'tts_configured':any(v['available'] for v in available),'voices':available,'parser':cfg.document_parser,'limits':{'upload_mb':cfg.max_upload_mb,'document_pages':cfg.max_document_pages,'audio_mb':cfg.max_audio_mb,'record_seconds':cfg.max_record_seconds},'embedding_configured':bool(cfg.openai_api_key and cfg.openai_embedding_model)}
+    def health(authorization:str|None=Header(default=None)):
+        base_cfg=app.state.cfg
+        user_id=None
+        if authorization and authorization.startswith('Bearer '):
+            try:user_id=store.authenticate(authorization[7:])
+            except HTTPException:pass
+        config_error=None
+        try:cfg=ai.config_for(user_id) if user_id else base_cfg
+        except HTTPException as error:
+            config_error=error.detail
+            cfg=base_cfg.model_copy(update={'openai_api_key':'','openai_model':'','ollama_model':''})
+        available=voices(base_cfg)
+        return {'mode':cfg.mode,'ai_mode':cfg.ai_mode,'storage_backend':cfg.storage_backend,'auth_mode':'supabase' if cfg.storage_backend=='supabase' else 'local','ai_configured':cfg.ai_configured,'model_config_error':config_error,'ai_provider':cfg.ai_provider,'ai_supports_vision':cfg.ai_supports_vision,'ai_model':cfg.ollama_model if cfg.ai_provider=='ollama' else cfg.openai_model,'stt_configured':bool(base_cfg.openai_api_key and base_cfg.openai_stt_model),'tts_configured':any(v['available'] for v in available),'voices':available,'parser':cfg.document_parser,'limits':{'upload_mb':cfg.max_upload_mb,'document_pages':cfg.max_document_pages,'audio_mb':cfg.max_audio_mb,'record_seconds':cfg.max_record_seconds},'embedding_configured':bool(cfg.openai_api_key and cfg.openai_embedding_model)}
 
     @app.post('/api/auth/local')
     @app.post('/api/auth/demo')
@@ -63,6 +74,7 @@ def create_app(cfg=None,store=None):
 
     @app.post('/api/examples/market-research')
     def import_example(user_id=Depends(auth)):
+        cfg=ai.config_for(user_id)
         with locks['example:'+user_id]:
             existing=next((c for c in store.list(user_id,'course') if c.get('example_id')=='market-research'),None)
             if existing:return course_view(user_id,existing)
@@ -71,11 +83,15 @@ def create_app(cfg=None,store=None):
             return course_view(user_id,course)
 
     @app.get('/api/services')
-    def services(user_id=Depends(auth)):return all_statuses(cfg,store,user_id)
+    def services(user_id=Depends(auth)):
+        result={service:service_status(cfg,store,user_id,service) for service in ('stt','tts','ocr')}
+        try:result['text']=service_status(ai.config_for(user_id),store,user_id,'text')
+        except HTTPException as error:result['text']={'configured':False,'implemented':True,'state':'failed','last_test':None,'message':error.detail,'setup_steps':['重新填写模型密钥，或移除个人连接后重新配置。']}
+        return result
 
     @app.post('/api/services/{service}/test')
     def service_test(service:str,user_id=Depends(auth)):
-        with locks['service:'+user_id+':'+service]:return test_service(cfg,store,ai,user_id,service)
+        with locks['service:'+user_id+':'+service]:return test_service(ai.config_for(user_id) if service=='text' else cfg,store,ai,user_id,service)
 
     @app.get('/api/courses')
     def courses(user_id=Depends(auth)):return [course_view(user_id,x) for x in store.list(user_id,'course')]
@@ -181,6 +197,7 @@ def create_app(cfg=None,store=None):
 
     @app.post('/api/courses/{course_id}/ask')
     def ask(course_id:str,req:Ask,user_id=Depends(auth)):
+        cfg=ai.config_for(user_id)
         store.get(user_id,'course',course_id)
         if cfg.ai_mode=='real' and not cfg.ai_configured:raise HTTPException(503,'文本 AI 需要配置 OPENAI_API_KEY 和 OPENAI_MODEL。当前可保存资料并使用本地解析。')
         query=req.question
@@ -207,10 +224,11 @@ def create_app(cfg=None,store=None):
 
     @app.post('/api/courses/{course_id}/phrases/generate')
     def phrase_generate(course_id:str,req:PhraseGenerate,user_id=Depends(auth)):
+        cfg=ai.config_for(user_id)
         store.get(user_id,'course',course_id)
         pages=store.list(user_id,'page',course_id=course_id)
         evidence=[(p['id'],hashlib.sha256(p['text'].encode()).hexdigest()) for p in pages]
-        key=hashlib.sha256(json.dumps({'request':req.model_dump(),'evidence':evidence,'ai_mode':cfg.ai_mode,'provider':cfg.openai_base_url,'model':cfg.openai_model},sort_keys=True).encode()).hexdigest()
+        key=hashlib.sha256(json.dumps({'request':req.model_dump(),'evidence':evidence,'ai_mode':cfg.ai_mode,'provider':cfg.ai_provider+':'+cfg.openai_base_url,'model':cfg.ollama_model if cfg.ai_provider=='ollama' else cfg.openai_model,'json_mode':cfg.ai_json_mode},sort_keys=True).encode()).hexdigest()
         cached=[p for p in store.list(user_id,'phrase',course_id=course_id) if p.get('generation_key')==key]
         if cached:return cached
         pages=store.list(user_id,'page',course_id=course_id)
@@ -231,6 +249,7 @@ def create_app(cfg=None,store=None):
 
     @app.post('/api/meetings')
     def meeting_create(req:MeetingCreate,user_id=Depends(auth)):
+        cfg=ai.config_for(user_id)
         store.get(user_id,'course',req.course_id)
         if cfg.ai_mode=='real' and not cfg.ai_configured:raise HTTPException(503,'真实模式文字会议需要配置 AI 模型。')
         data=req.model_dump()
@@ -253,7 +272,32 @@ def create_app(cfg=None,store=None):
 
     @app.post('/api/meetings/{meeting_id}/turns')
     def meeting_turn(meeting_id:str,req:TurnCreate,user_id=Depends(auth)):
-        with locks[meeting_id]:return advance(store,cfg,ai,user_id,store.get(user_id,'meeting',meeting_id),req)
+        cfg=ai.config_for(user_id)
+        with locks[meeting_id]:
+            meeting=store.get(user_id,'meeting',meeting_id)
+            board=whiteboards.for_turn(store,cfg,user_id,meeting,req)
+            return advance(store,cfg,ai,user_id,meeting,req,board)
+
+    @app.get('/api/meetings/{meeting_id}/whiteboard')
+    def whiteboard_get(meeting_id:str,user_id=Depends(auth)):
+        return whiteboards.load(store,user_id,store.get(user_id,'meeting',meeting_id))
+
+    @app.put('/api/meetings/{meeting_id}/whiteboard')
+    def whiteboard_save(meeting_id:str,req:WhiteboardSave,user_id=Depends(auth)):
+        with locks[meeting_id]:
+            meeting=store.get(user_id,'meeting',meeting_id)
+            if meeting['status']=='ended':raise HTTPException(409,'已结束的会议白板只可查看。')
+            return whiteboards.save(store,user_id,meeting,req)
+
+    @app.post('/api/local-models/check')
+    def local_models_check(user_id=Depends(auth)):
+        import httpx
+        try:
+            response=httpx.get(cfg.ollama_base_url.rstrip('/')+'/api/tags',timeout=3)
+            response.raise_for_status()
+            return {'available':True,'models':[{'name':m['name'],'size':m.get('size',0)} for m in response.json().get('models',[])], 'default_model':'qwen3:4b'}
+        except (httpx.HTTPError,ValueError,KeyError):
+            return {'available':False,'models':[],'default_model':'qwen3:4b','message':'本地 Ollama 未连接。请先运行「启动本地千问.command」，再重试。'}
 
     @app.post('/api/meetings/{meeting_id}/pause')
     def meeting_pause(meeting_id:str,user_id=Depends(auth)):
@@ -274,6 +318,7 @@ def create_app(cfg=None,store=None):
 
     @app.post('/api/meetings/{meeting_id}/end')
     def meeting_end(meeting_id:str,user_id=Depends(auth)):
+        cfg=ai.config_for(user_id)
         with locks[meeting_id]:
             m=store.get(user_id,'meeting',meeting_id)
             report=create_feedback(store,cfg,ai,user_id,m)
@@ -296,6 +341,7 @@ def create_app(cfg=None,store=None):
 
     @app.post('/api/reports/{report_id}/retry')
     def report_retry(report_id:str,req:RetryIssue,user_id=Depends(auth)):
+        cfg=ai.config_for(user_id)
         with locks[report_id]:return retry_issue(store,cfg,ai,user_id,store.get(user_id,'report',report_id),req)
 
     @app.post('/api/speech/transcribe')
@@ -314,6 +360,20 @@ def create_app(cfg=None,store=None):
     @app.post('/api/speech/synthesize')
     def speech_synthesize(req:Synthesize,user_id=Depends(auth)):
         return Response(synthesize(cfg,store,ai,user_id,req),media_type='audio/mpeg')
+
+
+    @app.get('/api/model-connection')
+    def model_connection(user_id=Depends(auth)):
+        return model_connections.view(cfg,store,user_id)
+
+    @app.put('/api/model-connection')
+    def model_connection_save(req:ModelConnection,user_id=Depends(auth)):
+        return model_connections.save(cfg,store,user_id,req)
+
+    @app.delete('/api/model-connection')
+    def model_connection_delete(user_id=Depends(auth)):
+        if model_connections.saved_connection(store,user_id):store.delete(user_id,'model_connection',model_connections.connection_id(user_id))
+        return model_connections.view(cfg,store,user_id)
 
     @app.get('/api/profile')
     def profile(user_id=Depends(auth)):return profile_view(user_id)

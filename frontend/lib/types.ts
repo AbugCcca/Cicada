@@ -1,7 +1,7 @@
 export type View = 'workspace'|'reader'|'phrases'|'prepare'|'meeting'|'archive'|'profile'|'services';
 export type CompanionId = 'leaf'|'gecko'|'star';
 export type Region = 'US'|'UK';
-export type Health = {ai_mode?:'demo'|'real';storage_backend?:'local'|'supabase';auth_mode?:'local'|'supabase';limits?:{upload_mb:number;document_pages:number;audio_mb:number;record_seconds:number};mode:string;ai_configured:boolean;stt_configured:boolean;tts_configured:boolean;parser:string;voices:Voice[]};
+export type Health = {ai_provider?:'ollama'|'chat_completions'|'responses';ai_supports_vision?:boolean;ai_model?:string;ai_mode?:'demo'|'real';storage_backend?:'local'|'supabase';auth_mode?:'local'|'supabase';limits?:{upload_mb:number;document_pages:number;audio_mb:number;record_seconds:number};mode:string;ai_configured:boolean;stt_configured:boolean;tts_configured:boolean;parser:string;voices:Voice[]};
 export type Voice = {id:string;name:string;accent:string;available:boolean;verified:boolean};
 export type Lesson = {id:string;title:string;course_id:string};
 export type Course = {example_id?:string;assignment_requirements?:string;id:string;title:string;code:string;description:string;lessons:Lesson[];document_count:number;knowledge_count:number};
@@ -13,7 +13,7 @@ export type Question = {en:string;zh:string;source_ids:string[]};
 export type DocumentDetail = {generated_mode?:'demo'|'real';document:Document;pages:Source[];cards:Card[];overview:{en:string;zh:string};terms:Term[];questions:Question[]};
 export type Phrase = {generated_mode?:'demo'|'real';generation_mode?:'demo'|'real';id:string;course_id:string;scene:string;en:string;zh:string;simple:string;natural:string;formality:string;slots:string[];source_ids:string[];favorite:boolean;region:string;level:string};
 export type Role = {avatar_id?:CompanionId|null;id:string;name:string;responsibility:string;style:string;voice_id:string;accent:string;known_info:string};
-export type Turn = {generated_mode?:'demo'|'real';id:string;speaker:string;role_id?:string;en:string;zh:string;kind:string;source_ids:string[];created_at:string;hint_used?:boolean;transcript_confirmed?:boolean};
+export type Turn = {whiteboard?:{revision:number};generated_mode?:'demo'|'real';id:string;speaker:string;role_id?:string;en:string;zh:string;kind:string;source_ids:string[];created_at:string;hint_used?:boolean;transcript_confirmed?:boolean};
 export type Issue = {generated_mode?:'demo'|'real';retry_mode?:'demo'|'real';retry_explanation?:string;id:string;original:string;suggestion:string;explanation:string;source_ids:string[];important:boolean;hint_used?:boolean;retry_success?:boolean;retry_text?:string};
 export type Feedback = {generated_mode?:'demo'|'real';meeting_mode?:'demo'|'real';id:string;meeting_id:string;course_id:string;task:string;completion:string;clear_points:string[];knowledge_issues:Issue[];language_issues:Issue[];next_steps:string[];created_at:string};
 export type Meeting = {practice_kind?:'discussion'|'retell';generated_mode?:'demo'|'real';assignment_requirements?:string;reply_count?:number;paused_seconds?:number;pause_started_at?:string;shared_facts?:string;id:string;course_id:string;goal:string;responsibility:string;progress:string;task:string;region:string;level:string;roles:Role[];status:'active'|'paused'|'ended';stage:string;turn_count:number;max_turns:number;max_minutes:number;started_at:string;decisions:string[];turns:Turn[];feedback?:Feedback};
@@ -23,3 +23,8 @@ export type AskResult = {generated_mode?:'demo'|'real';en:string;zh:string;sourc
 export type ServiceId='text'|'stt'|'tts'|'ocr';
 export type ServiceStatus={details?:{vision_state?:string;vision_implemented?:boolean};vision_state?:string;configured:boolean;implemented:boolean;state:'missing_configuration'|'not_tested'|'verified'|'failed'|'not_implemented';last_test:null|{at:string;success:boolean;scope:string;message:string};setup_steps:string[];message:string};
 export type Services=Record<ServiceId,ServiceStatus>;
+
+export type ModelConnection={saved:boolean;provider:'ollama'|'chat_completions'|'responses';base_url:string;model:string;api_key_configured:boolean;supports_vision:boolean;json_mode:'json_schema'|'json_object';configured:boolean;source:'personal'|'server';updated_at?:string};
+export type BoardPoint={x:number;y:number};
+export type BoardNode={id:string;type:'text'|'rect'|'ellipse'|'arrow'|'pen';x:number;y:number;width:number;height:number;text:string;color:string;points:BoardPoint[]};
+export type Whiteboard={id:string;meeting_id:string;course_id:string;revision:number;nodes:BoardNode[];image_id?:string|null;updated_at?:string};

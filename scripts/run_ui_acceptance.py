@@ -3,15 +3,20 @@
 The demo and simulated providers validate UI/integration only, not model quality.
 An already running frontend is required (CICADA_TEST_WEB, default localhost:3000).
 """
-import argparse,os,signal,subprocess,sys,tempfile,time,urllib.request
+import argparse,os,signal,socket,subprocess,sys,tempfile,time,urllib.request
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 
 def main():
- parser=argparse.ArgumentParser();parser.add_argument('--provider',choices=['demo','simulated','unconfigured'],default='demo');parser.add_argument('--browser',default='browser-companions.mjs');args=parser.parse_args()
+ parser=argparse.ArgumentParser();parser.add_argument('--provider',choices=['demo','simulated','unconfigured','local'],default='demo');parser.add_argument('--browser',default='browser-companions.mjs');args=parser.parse_args()
+ for port in ([8028,9018] if args.provider=='simulated' else [8028]):
+  with socket.socket() as check:
+   check.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+   try:check.bind(('127.0.0.1',port))
+   except OSError:raise SystemExit(f'Test port {port} is occupied; no test was started.')
  processes=[]
  with tempfile.TemporaryDirectory(prefix='cicada-ui-test-') as directory:
-  env=os.environ.copy();env.update(CICADA_STORAGE_BACKEND='local',CICADA_AI_MODE='demo' if args.provider=='demo' else 'real',DATABASE_PATH=str(Path(directory)/'records.sqlite3'),STORAGE_PATH=str(Path(directory)/'files'),WORKER_POLL_SECONDS='0.2',OPENAI_API_KEY='test-only-simulated-key' if args.provider=='simulated' else '',OPENAI_MODEL='fixture-model' if args.provider=='simulated' else '',OPENAI_STT_MODEL='',ELEVENLABS_API_KEY='',DOCUMENT_PARSER='pypdf',CICADA_BROWSER_API='http://127.0.0.1:8028',CICADA_TEST_API='http://127.0.0.1:8028/api')
+  env=os.environ.copy();env.update(AI_PROVIDER='ollama' if args.provider=='local' else 'responses',OLLAMA_MODEL='qwen3:4b' if args.provider=='local' else '',OPENAI_TIMEOUT_SECONDS='180',CICADA_STORAGE_BACKEND='local',CICADA_AI_MODE='demo' if args.provider=='demo' else 'real',DATABASE_PATH=str(Path(directory)/'records.sqlite3'),STORAGE_PATH=str(Path(directory)/'files'),WORKER_POLL_SECONDS='0.2',OPENAI_API_KEY='test-only-simulated-key' if args.provider=='simulated' else '',OPENAI_MODEL='fixture-model' if args.provider=='simulated' else '',OPENAI_STT_MODEL='',ELEVENLABS_API_KEY='',DOCUMENT_PARSER='pypdf',CICADA_BROWSER_API='http://127.0.0.1:8028',CICADA_TEST_API='http://127.0.0.1:8028/api')
   if args.provider=='simulated':env['OPENAI_BASE_URL']='http://127.0.0.1:9018/v1'
   def start(command,cwd):
    process=subprocess.Popen(command,cwd=cwd,env=env,start_new_session=True);processes.append(process);return process

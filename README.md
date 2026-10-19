@@ -118,13 +118,13 @@ Need help? See the [setup and troubleshooting guide](docs/SETUP.md).
 | What you want | What to configure |
 | --- | --- |
 | Explore the sample course without keys | `CICADA_AI_MODE=demo` |
-| Generate notes, expressions and discussions for your courses | `OPENAI_API_KEY` + `OPENAI_MODEL`, with `CICADA_AI_MODE=real` |
+| Generate notes, expressions and discussions for your courses | Local Qwen3 via Ollama, or a saved compatible API connection; see [model setup](docs/MODELS_WHITEBOARD.md) |
 | Record and transcribe a response | `OPENAI_STT_MODEL`, using the OpenAI key |
 | Hear character voices | ElevenLabs credentials and manually verified voices in `voices.json` |
 | Parse scanned pages | Optional Docling dependencies and `DOCUMENT_PARSER=docling` |
 | Use cloud accounts and storage | Optional Supabase setup and `CICADA_STORAGE_BACKEND=supabase` |
 
-Course records and files are stored locally by default, in `data/cicada.sqlite3` and `data/files/`. **Local storage does not mean offline AI:** real mode sends relevant course text and practice content to the configured model service. Optional speech services receive the audio or text needed for their task.
+Course records and files are stored locally by default, in `data/cicada.sqlite3` and `data/files/`. **Local storage does not select the model:** local Ollama inference stays on the backend computer; a cloud API receives relevant course text and practice content. Optional speech services receive the audio or text needed for their task.
 
 All settings are listed in [`.env.example`](.env.example); voice, OCR, cloud setup and data handling are covered in the [setup guide](docs/SETUP.md).
 
@@ -169,3 +169,7 @@ The interface currently focuses on Chinese-speaking learners practising English.
 | [Companion assets](docs/COMPANION_ASSETS.md) *(中文)* | Character assets, generation notes and animation boundaries |
 
 Found a bug or have a learning scenario in mind? [Open an issue](https://github.com/AbugCcca/Cicada/issues). For a bug report, include the steps to reproduce and whether you used demo or real mode; remove keys and private course material.
+
+## Local models, API connections and whiteboards
+
+The service page now accepts a local Qwen3 connection or a compatible API URL, model name and API key. Keys are encrypted server-side and hidden after saving. The independent PDF worker reads the same per-user connection. Discussions and short retelling include a saved whiteboard with text, shapes, arrows, freehand drawing and PNG export. A text model receives labels and diagram structure; interpreting freehand images requires a configured vision-capable model. See [setup and current limits](docs/MODELS_WHITEBOARD.md).

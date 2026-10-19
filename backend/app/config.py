@@ -26,6 +26,14 @@ class Settings(BaseSettings):
     openai_stt_model: str = ''
     openai_base_url: str = 'https://api.openai.com/v1'
     openai_timeout_seconds: float = 60
+    ai_provider: Literal['responses','chat_completions','ollama'] = 'responses'
+    ai_supports_vision: bool = False
+    ai_json_mode: Literal['json_schema','json_object'] = 'json_schema'
+    ollama_base_url: str = 'http://127.0.0.1:11434'
+    ollama_model: str = ''
+    ollama_context_length: int = Field(default=16384,ge=4096,le=131072)
+    model_config_encryption_key: str = ''
+    model_api_allowed_hosts: str = ''
     ai_max_output_tokens: int = 4500
     meeting_max_output_tokens: int = 1000
     max_reply_characters: int = 1200
@@ -48,6 +56,7 @@ class Settings(BaseSettings):
 
     @property
     def ai_configured(self):
+        if self.ai_provider=='ollama':return bool(self.ollama_model)
         return bool(self.openai_api_key and self.openai_model)
 
     @property

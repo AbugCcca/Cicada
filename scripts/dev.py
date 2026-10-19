@@ -66,7 +66,7 @@ def main():
     available(web_port)
     api_env = os.environ.copy()
     frontend_env = {key: value for key, value in os.environ.items()
-                    if not key.startswith(("OPENAI_", "ELEVENLABS_", "SUPABASE_"))}
+                    if not key.startswith(("OPENAI_", "ELEVENLABS_", "SUPABASE_", "MODEL_CONFIG_"))}
     for key in ("API_INTERNAL_URL", "NEXT_PUBLIC_API_BASE_URL", "NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY"):
         if key in values and key not in os.environ:
             frontend_env[key] = values[key]

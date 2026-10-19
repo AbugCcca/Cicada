@@ -7,3 +7,4 @@ pypdf>=5,<7
 PyMuPDF>=1.25,<2
 reportlab>=4,<5
 pytest>=8,<10
+cryptography>=44,<48
