@@ -53,7 +53,7 @@ def test_storage_and_ai_are_independent(tmp_path, legacy, explicit_ai, explicit_
 
 def test_env_file_targets_project_root_and_overrides_are_explicit(tmp_path, monkeypatch):
     assert Path(Settings.model_config['env_file']) == ROOT / '.env'
-    assert ROOT.name == 'cicada-app'
+    assert (ROOT / 'backend' / 'app').is_dir() and (ROOT / 'frontend').is_dir()
     for name in ('CICADA_MODE', 'CICADA_AI_MODE', 'CICADA_STORAGE_BACKEND', 'OPENAI_MODEL'):
         monkeypatch.delenv(name, raising=False)
     env = tmp_path / '.env'

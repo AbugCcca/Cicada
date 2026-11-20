@@ -64,7 +64,9 @@ Pick Sprig (青芽), Pebble (小青) or Coral (桃桃). Your choice and reduced-
 
 ## Quick start
 
-**Requirements:** Python 3.11+ (3.12 recommended), Node.js 20.9+, npm and Git. The commands below use a macOS/Linux shell.
+**Requirements:** Python 3.11+ (3.12 recommended), Node.js 20.9+, npm and Git. Verified on Apple Silicon macOS and Ubuntu 24.04.
+
+**Shortcut:** with `make` installed, `make setup && make env` does step 1 (it uses [uv](https://docs.astral.sh/uv/) when available), and `make dev` does step 3. Run `make` to list every command.
 
 ### 1. Get the project and install dependencies
 
@@ -78,6 +80,16 @@ python3 -m venv backend/.venv
 backend/.venv/bin/python -m pip install -r backend/requirements.txt
 npm --prefix frontend ci
 ```
+
+<details>
+<summary><strong>Ubuntu 24.04 notes</strong></summary>
+
+- Install build tools with `sudo apt install git make python3-venv`.
+- Install Node.js 20.9+ with [nvm](https://github.com/nvm-sh/nvm) rather than the older Ubuntu `nodejs` package.
+- If a conda environment is active, the commands above still use the project's own `backend/.venv`; you don't need to deactivate conda.
+- For local Qwen, install [Ollama for Linux](https://ollama.com/download/linux). It runs as a system service on `127.0.0.1:11434`, so `make qwen` only has to pull the model.
+
+</details>
 
 ### 2. Choose how to try it
 
@@ -149,6 +161,8 @@ From the repository root:
 npm --prefix frontend run typecheck
 npm --prefix frontend run build -- --webpack
 ```
+
+`make check` runs all of these plus the offline release-packaging tests.
 
 Browser checks and external-service verification are described in the [setup guide](docs/SETUP.md#verification). The API reference is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) while running locally.
 

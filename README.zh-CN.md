@@ -64,7 +64,9 @@
 
 ## 快速开始
 
-**运行要求：** Python 3.11+（推荐 3.12）、Node.js 20.9+、npm 和 Git。以下命令适用于 macOS / Linux 终端。
+**运行要求：** Python 3.11+（推荐 3.12）、Node.js 20.9+、npm 和 Git。已在 Apple Silicon Mac 和 Ubuntu 24.04 上验证。
+
+**快捷方式：** 装了 `make` 的话，`make setup && make env` 等同于第 1 步（有 [uv](https://docs.astral.sh/uv/) 时自动用 uv），`make dev` 等同于第 3 步。直接运行 `make` 可以看到全部命令。
 
 ### 1. 下载项目，安装依赖
 
@@ -78,6 +80,16 @@ python3 -m venv backend/.venv
 backend/.venv/bin/python -m pip install -r backend/requirements.txt
 npm --prefix frontend ci
 ```
+
+<details>
+<summary><strong>Ubuntu 24.04 的准备</strong></summary>
+
+- 用 `sudo apt install git make python3-venv` 安装基础工具。
+- Node.js 20.9+ 建议用 [nvm](https://github.com/nvm-sh/nvm) 安装，不要用 Ubuntu 自带的旧版 `nodejs`。
+- 终端里开着 conda 也没关系：上面的命令只用项目自己的 `backend/.venv`，不需要退出 conda。
+- 本地千问：安装 [Linux 版 Ollama](https://ollama.com/download/linux)。它会作为系统服务运行在 `127.0.0.1:11434`，`make qwen` 只需要下载模型。
+
+</details>
 
 ### 2. 选择体验方式
 
@@ -149,6 +161,8 @@ docs/           配置、架构、接口文档与截图
 npm --prefix frontend run typecheck
 npm --prefix frontend run build -- --webpack
 ```
+
+`make check` 会运行以上全部检查，外加离线的打包测试。
 
 浏览器检查与外部服务验证方法见[配置指南](docs/SETUP.zh-CN.md#验证)。本地运行后，可在 [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) 查看 API 文档。
 
